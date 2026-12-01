@@ -1,0 +1,167 @@
+---
+name: ste100-review
+description: Review technical text against ASD-STE100 Simplified Technical English (STE, Issue 9) and rewrite it to comply. Use whenever the user wants a document, procedure, manual section, work instruction, warning/caution or snippet checked for STE, "Simplified Technical English", "ASD-STE100", "STE100", controlled language, or STE word approval ("is X an approved word?"), or asks to "STE-ify", simplify or rewrite technical instructions to the standard — even if they only paste text and say "check this against STE".
+---
+
+# ASD-STE100 review and rewrite
+
+This skill checks technical text against ASD-STE100 Simplified Technical English,
+Issue 9 (2025), and produces (1) a findings report and (2) a rewritten version that
+follows the standard.
+
+The scripts do the mechanical work: sentence and paragraph length, word counts by the
+standard's rules, passive voice, complex verb forms, -ing forms, multi-word nouns,
+unapproved words and phrasal verbs (with the dictionary's alternatives), part-of-speech
+misuse, notes that contain instructions, warning structure, contractions, semicolons,
+Latin abbreviations and gendered words. You do the parts that need judgement: what
+each sentence is for, keeping the technical meaning, choosing approved words, and
+restructuring. Script output is a list of leads to confirm, not verdicts — heuristics
+give false positives, and the reader should only see findings you have checked.
+
+## Files
+
+- `scripts/ste_check.py` — the checker (`--help` for options). Reads .txt, .md,
+  .docx, .pdf, .html, or stdin (`-i -`).
+- `scripts/ste_lookup.py WORD…` — dictionary lookup: approved meaning and forms, or
+  alternatives for an unapproved word. `--examples` prints the full dictionary entry
+  (with STE and non-STE examples) from the user's copy. Use it while rewriting.
+- `references/rules.md` — the 53 writing rules and 8 general recommendations,
+  summarised with their official numbers. Read it before your first review in a
+  session.
+- `data/dictionary.json` — approved (~870) and unapproved (~1,300) entries, built
+  from the user's copy of the standard.
+- `data/ste_source.txt` — the user's copy of the standard as text. Search it (grep)
+  when you need the exact wording of a rule or a dictionary entry.
+- `data/terms.txt` — the user's project glossary (create it if useful): one technical
+  noun or technical verb per line. Listed words are accepted and not flagged.
+- `scripts/build_dictionary.py` — builds `dictionary.json` (and `ste_source.txt` with
+  `--save-text`) from the user's copy of the standard (PDF or text).
+
+If `data/dictionary.json` is missing, the checker still runs every other check and
+says the word checks were skipped. Tell the user once, and give them the fix: from
+their clone of the skill's repo, `./install.sh --source /path/to/ASD-STE100.pdf`, or
+directly `python3 scripts/build_dictionary.py /path/to/ASD-STE100.pdf --save-text
+data/ste_source.txt` in this skill's folder. The PDF is a free download from
+https://asd-europe.org/standards-specifications/simplified-technical-english.
+
+## Workflow
+
+### 1. Get the text
+
+- Snippet in chat → write it to a scratch `.txt` file.
+- File → pass it straight to the checker. For a long document, check it all but
+  report section by section.
+- Keep the structure (headings, numbered steps, WARNING/CAUTION/NOTE blocks, lists).
+  The checker uses it to decide the text type, and the rewrite must keep it.
+
+### 2. Run the checker
+
+```bash
+python3 scripts/ste_check.py --input text.txt --format md      # readable
+python3 scripts/ste_check.py --input text.txt --format json    # for long documents
+```
+
+Options: `--type procedural|descriptive` to override the automatic text-type guess
+(do this when the user tells you, or when the guess is plainly wrong);
+`--terms path` for another glossary; `--max-proc` / `--max-desc` only if the user's
+organisation sets different limits. Run from the skill directory or use full paths.
+
+How the text type is decided: numbered/bulleted steps and blocks that open with a
+command are **procedural** (20 words, Rule 5.1); other paragraphs are **descriptive**
+(25 words, Rule 6.3; 6 sentences per paragraph, Rule 6.6); WARNING/CAUTION blocks are
+**safety instructions** (Rules 7.1–7.3).
+
+### 3. Confirm and add to the findings
+
+Go through the output sentence by sentence.
+
+Drop false positives, for example:
+- A "passive" that is a past participle used as an adjective ("the valve is closed"
+  describing a state — Rule 3.3 allows it).
+- An -ing word that is part of a technical noun ("landing gear", "cleaning agent").
+  The checker marks these Low and asks you to confirm.
+- A possible multi-word noun that is really a noun + verb.
+
+Decide on the "Words not in the dictionary" list: most are technical nouns (parts,
+tools, materials, units, locations — Rule 1.5) and are fine. A general-language word
+on that list is not approved (Rule 1.1) and needs replacing. Words marked
+"(verb use not approved)" are fine as nouns ("the pump") but must not be used as verbs
+("pump the fluid" → "move the fluid with the pump").
+
+Add what the script cannot see:
+- More than one instruction in a step (Rule 5.2), or a condition after the command
+  (Rule 5.4) when the script missed it.
+- Approved words used with a meaning that is not approved (Rule 1.3) — check with
+  `ste_lookup.py`; e.g. ABOUT means only "concerned with", not "approximately".
+- Omitted articles or "that" (Rule 4.2, 4.5, GR-1), ambiguous "it/this/they"
+  (GR-3, GR-4), ambiguous "with" (GR-2).
+- Vague instructions ("as required", "correctly") — say what value or condition is
+  missing.
+- Inconsistent names for the same item (Rule 1.11, 9.4).
+- Technical nouns used as verbs (Rule 1.7), e.g. "Torque the bolts".
+
+### 4. Rewrite
+
+- Keep the technical meaning exactly. Values, tolerances, part numbers, torques,
+  references and all safety content must survive. If the source is ambiguous, do not
+  invent the missing fact: write the best compliant version and list a question for
+  the author.
+- Keep the structure. Split a long step into more steps rather than merging.
+- Replace unapproved words with the dictionary's alternatives (`ste_lookup.py`); when
+  a word-for-word replacement does not work, change the sentence construction
+  (Rule 9.1). `--examples` shows how the standard rewrites similar sentences.
+- Safety instructions: signal word, then the command or condition, then the risk.
+- Re-run the checker on the rewrite and fix anything new. The rewrite should come back
+  clean, apart from findings you can justify (usually technical nouns).
+
+### 5. Report
+
+Default output, in this order:
+
+1. **Summary** — two or three lines: text type(s), number of findings by severity,
+   the most common problems.
+2. **Findings table** — one row per confirmed finding:
+
+   | # | Location | Original (short) | Rule | Issue | Fix |
+
+   Location = section/step/paragraph and sentence number. Rule = official number
+   (e.g. "5.2", "GR-6"). Severity: **High** — safety-instruction structure, notes with
+   instructions, more than one instruction per step, steps that are not commands,
+   anything that makes the meaning unclear; **Medium** — length limits, passive,
+   complex verbs, -ing verbs, unapproved words, multi-word nouns, wrong part of speech;
+   **Low** — punctuation, contractions, spelling, Latin abbreviations, style.
+3. **Rewritten text** — the full STE version, same structure as the original.
+4. **Questions for the author** — only when something was ambiguous.
+
+For a snippet, put all of this in the reply. For a whole document, give the summary
+and the top findings in the reply, and the full report and rewrite as a file (a .docx
+in → a .docx out, unless the user asks for something else). If the user only wants
+findings, or only the rewrite, give only that.
+
+## Example
+
+Input (one procedural step):
+> Before removing the access panel, the power should be switched off and it is
+> important to make sure that the capacitors have been fully discharged, which can take
+> up to five minutes.
+
+Confirmed findings (abridged): not a command (5.3); three instructions in one sentence
+(5.2); 32 words (5.1); -ing verb "removing" (3.5); passive "be switched off",
+"have been … discharged" (3.6, 3.4); unapproved "should", "switched off", "discharged"
+(1.1, 9.3).
+
+Rewrite:
+> 1. Set the power switch to OFF.
+> 2. Wait 5 minutes.
+> 3. Measure the voltage across the capacitors. Make sure that the voltage is 0 V.
+> 4. Remove the access panel.
+
+Question for the author: is a voltage check acceptable here, or does the source mean
+only "wait 5 minutes"?
+
+## Copyright
+
+ASD-STE100 and its dictionary are copyright ASD. `data/ste_source.txt` and
+`data/dictionary.json` come from the user's own copy and are for their use only; do
+not quote large parts of them back or publish them. Quote single entries or rules
+when a finding needs them.

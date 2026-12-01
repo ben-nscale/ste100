@@ -1,0 +1,6 @@
+# Project glossary: technical nouns and technical verbs that are correct in your field
+# (Rules 1.5, 1.8, 1.12). One term per line. Listed words are not flagged by the checker.
+# Examples (delete or replace):
+# landing gear
+# cooling unit
+# O-ring

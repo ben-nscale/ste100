@@ -1,0 +1,12 @@
+# ASD-STE100 content is ASD copyright: built locally from your own copy, never committed.
+skills/ste100-review/data/dictionary.json
+skills/ste100-review/data/ste_source.*
+*.pdf
+
+# Build output
+dist/
+*.skill
+
+__pycache__/
+*.pyc
+.DS_Store
