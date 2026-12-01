@@ -32,8 +32,9 @@ give false positives, and the reader should only see findings you have checked.
   from the user's copy of the standard.
 - `data/ste_source.txt` — the user's copy of the standard as text. Search it (grep)
   when you need the exact wording of a rule or a dictionary entry.
-- `data/terms.txt` — the user's project glossary (create it if useful): one technical
-  noun or technical verb per line. Listed words are accepted and not flagged.
+- `data/terms.txt` — the user's project glossary: one technical noun or technical
+  verb per line, with an optional `# category: reason` comment after it. Listed words
+  are accepted and not flagged. Add to it only through step 5 below.
 - `scripts/build_dictionary.py` — builds `dictionary.json` (and `ste_source.txt` with
   `--save-text`) from the user's copy of the standard (PDF or text).
 
@@ -114,7 +115,45 @@ Add what the script cannot see:
 - Re-run the checker on the rewrite and fix anything new. The rewrite should come back
   clean, apart from findings you can justify (usually technical nouns).
 
-### 5. Report
+### 5. Glossary and change-form decisions
+
+Sometimes a compliant rewrite loses meaning or turns vague: "the item", "the unit",
+"send" where the source named a specific part or a specific operation. Do not accept
+that loss, and do not quietly keep the unapproved word. Decide which case it is:
+
+1. **A technical noun or verb is missing.** The word names a specific thing or a
+   specific operation in the user's field. It is a glossary candidate only if all of
+   these are true:
+   - It fits one of the standard's technical-noun categories (Rule 1.5) or
+     technical-verb categories (Rule 1.12). Grep `data/ste_source.txt` for
+     "Rule 1.5 You can use" and "Rule 1.12 You can use" (second match each) to read
+     them; give the category number.
+   - No approved word, and no change of sentence construction (Rule 9.1), keeps the
+     meaning. Try both with `ste_lookup.py --examples` before you propose it.
+   - It is not slang, a regional word or jargon (Rule 1.10), and the same item does not
+     already have a name in `terms.txt` (Rule 1.11).
+   - A technical verb is used only as a verb, a technical noun only as a noun
+     (Rules 1.7, 1.13).
+
+   Keep the word in the rewrite and propose it under **Suggested glossary additions**.
+   Do not edit `terms.txt` until the user agrees: the file is shared with their team.
+   When they agree, add one line per term in this form:
+
+   ```
+   upload  # technical verb, cat. 2 (computer processes): "send" loses the direction
+   ```
+
+2. **A general-language word seems necessary.** It fits no technical category (for
+   example "ensure", "fine", "question"). It never goes in the glossary: that would
+   switch off Rule 1.1 for everyone. Change the sentence construction until it works.
+   If nothing keeps the meaning, write the best compliant version, list it under
+   **Questions for the author**, and offer a draft **STEMG change form** (the word, its
+   part of speech, the meaning needed, the sentence, and why no approved word fits).
+   The user sends it to stemg@asd-ste100.org — never send it yourself.
+
+If a word fails a test in case 1, treat it as case 2.
+
+### 6. Report
 
 Default output, in this order:
 
@@ -132,6 +171,13 @@ Default output, in this order:
    **Low** — punctuation, contractions, spelling, Latin abbreviations, style.
 3. **Rewritten text** — the full STE version, same structure as the original.
 4. **Questions for the author** — only when something was ambiguous.
+5. **Suggested glossary additions** — only when step 5 found candidates:
+
+   | Term | Noun/verb | Category | Rule | Meaning lost without it |
+
+   Then ask the user whether to add them to `data/terms.txt`.
+6. **Draft change form** — only when step 5 found a general-word gap and the user
+   wants one.
 
 For a snippet, put all of this in the reply. For a whole document, give the summary
 and the top findings in the reply, and the full report and rewrite as a file (a .docx

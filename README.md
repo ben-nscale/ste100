@@ -102,7 +102,27 @@ The checker shows possible problems. Claude examines each possible problem:
 ## Glossary
 
 Add your technical nouns and technical verbs to
-`skills/ste100-review/data/terms.txt`. Examples are part names, tools, and units. Write one word on each line. The checker accepts the words in this file.
+`skills/ste100-review/data/terms.txt`. Examples are part names, tools, and units.
+Write one word on each line. The checker accepts the words in this file.
+
+Before you add a word, make sure that:
+
+- The word is in a technical-noun category (Rule 1.5) or a technical-verb category
+  (Rule 1.12).
+- No approved word and no different sentence keeps the meaning.
+
+After the word, write the category. Then write why the word is necessary:
+
+```
+upload  # technical verb, cat. 2 (computer processes): "send" loses the direction
+```
+
+Do not add general words (for example, "ensure" or "fine"). If no approved word keeps
+the meaning, Claude writes a draft change form. You can send the change form to the
+STE Maintenance Group (STEMG).
+
+When Claude finds a possible glossary word, Claude shows it in the report. Claude adds
+the word to `terms.txt` only after you agree.
 
 To share the file with your team, commit it. When you update the skill, `./install.sh`
 keeps the changes that you made to your local copy.

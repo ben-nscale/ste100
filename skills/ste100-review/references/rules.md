@@ -45,6 +45,13 @@ Cite findings as "Rule 5.1" or "GR-6".
 - **1.12** Technical verbs (verbs that fit a technical-verb category, e.g. specific
   manufacturing or computer operations) are allowed.
 - **1.13** Do not use a technical verb as a noun.
+
+  Rules 1.5 and 1.12 are the only way into a project glossary (`data/terms.txt`): a
+  word goes in only if it fits a technical-noun category (22 categories) or a
+  technical-verb category (4: manufacturing processes; computer processes and
+  applications; instructions and information for subject fields; law and
+  regulations). A general-language word never does. If no approved word keeps the
+  meaning, the route is a change form to the STEMG, not the glossary.
 - **1.14** American English spelling, unless an official directive says otherwise.
 
 Dictionary notes: UPPERCASE entries are approved; lowercase entries are not approved and

@@ -1,6 +1,14 @@
 # Project glossary: technical nouns and technical verbs that are correct in your field
 # (Rules 1.5, 1.8, 1.12). One term per line. Listed words are not flagged by the checker.
+#
+# Add a word only if it fits a technical-noun category (Rule 1.5) or a technical-verb
+# category (Rule 1.12) AND no approved word or sentence change keeps the meaning.
+# Never add general-language words (ensure, fine, question): they need a rewrite or a
+# change form to the STEMG. Give the category and the reason after the term:
+#
+#   term  # noun|verb, cat. N (category name): meaning lost without it
+#
 # Examples (delete or replace):
-# landing gear
-# cooling unit
-# O-ring
+# landing gear  # noun, cat. 2 (vehicles or machines): the part name
+# O-ring        # noun, cat. 1 (official parts information): the part name
+# upload        # verb, cat. 2 (computer processes): "send" loses the direction

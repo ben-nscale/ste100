@@ -752,7 +752,8 @@ def main(argv=None) -> int:
     tp = Path(a.terms)
     if tp.exists():
         for line in tp.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
+            # "term  # category: reason" — the comment after the term is not a term
+            line = re.split(r"\s#", line, maxsplit=1)[0].strip()
             if line and not line.startswith("#"):
                 terms.update(w.lower() for w in words(line))
     limits = {"proc": a.max_proc, "desc": a.max_desc, "para": a.max_para}

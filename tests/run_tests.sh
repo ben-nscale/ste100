@@ -36,6 +36,12 @@ n=$(echo 'Set the switch (item 4, on the left panel) to "OFF POSITION".' | $CHEC
 expect "parentheses and quotes count as one word" "$n" = "(6 w)"
 
 if [ -f "$ROOT/skills/ste100-review/data/dictionary.json" ]; then
+  # glossary: words in a "# category: reason" comment after a term are not terms
+  T="$(mktemp)"; printf 'upload  # verb, cat. 2: "send" loses the direction\n' > "$T"
+  if echo 'The upload loses the direction.' | $CHECK -i - --terms "$T" | grep -q "^loses"; then
+    echo "ok   - glossary: words in a comment are not accepted as terms"
+  else echo "FAIL - glossary: a word in a comment was accepted as a term"; fail=1; fi
+  rm -f "$T"
   has "$S/sample.md" "Rule 1.1" && echo "ok   - dictionary: unapproved words reported" || { echo "FAIL - dictionary checks"; fail=1; }
   ! $CHECK -i "$S/coolant_filter_ste.md" | grep -q "'pump' is not approved" && echo "ok   - dictionary: technical nouns not flagged"
 else
