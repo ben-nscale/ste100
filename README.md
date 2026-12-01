@@ -1,99 +1,111 @@
 # ste100
 
-A Claude skill that reviews technical text against **ASD-STE100 Simplified Technical
-English** (Issue 9, 2025) and rewrites it to comply.
+This Claude skill examines technical text for agreement with **ASD-STE100 Simplified
+Technical English** (STE), Issue 9, 2025. Then, the skill writes the text again in STE.
 
-Point it at a snippet or a document (.docx, .pdf, .md, .txt, .html) and it returns:
+Give the skill a short text or a document (.docx, .pdf, .md, .txt, .html). The skill
+gives you these items:
 
-1. a short summary,
-2. a findings table that cites the official rule numbers (e.g. *Rule 5.2*, *GR-6*),
-3. the rewritten STE text, with the original structure kept,
-4. questions for the author where the source is ambiguous.
+1. A short description of the results.
+2. A table of problems. Each problem refers to the official rule number (for example,
+   *Rule 5.2* or *GR-6*).
+3. The text in STE. The text keeps the initial structure.
+4. Questions for the author, if the source text is not clear.
 
 ## Contents
 
 ```
 skills/ste100-review/        the skill (what gets installed)
-  SKILL.md                   instructions Claude follows
-  references/rules.md        the 53 writing rules + 8 general recommendations, summarised
-  scripts/ste_check.py       mechanical checker (length, voice, -ing, multi-word nouns,
+  SKILL.md                   instructions that Claude obeys
+  references/rules.md        short description of the 53 writing rules and 8 general recommendations
+  scripts/ste_check.py       automatic checker (length, voice, -ing, multi-word nouns,
                              unapproved words, phrasal verbs, notes/warnings, GR checks)
   scripts/ste_lookup.py      dictionary lookup: approved meaning, or alternatives
-  scripts/build_dictionary.py  builds the dictionary from your copy of the standard
-  data/terms.txt             your project glossary of technical nouns/verbs (tracked)
+  scripts/build_dictionary.py  makes the dictionary from your copy of the standard
+  data/terms.txt             your project glossary of technical nouns and verbs (tracked)
 install.sh                   install / update / link / package / uninstall
 tests/                       smoke tests and sample documents
 ```
 
 ## The STE dictionary is not in this repo
 
-ASD-STE100 and its dictionary are ASD copyright. The standard is a free download from
-[asd-europe.org](https://asd-europe.org/standards-specifications/simplified-technical-english),
-so each user builds the dictionary locally from their own copy. `data/dictionary.json`
-and `data/ste_source.txt` are git-ignored; do not commit them, or the `.skill` package
-that contains them.
+ASD-STE100 and its dictionary are ASD copyright.
 
-Without the dictionary the checker still runs every rule check; only the word checks
-(unapproved words, part of speech, phrasal verbs) are skipped.
+You can download the standard free of charge from
+[asd-europe.org](https://asd-europe.org/standards-specifications/simplified-technical-english).
+Each user makes the dictionary on their computer from their copy of the standard.
+
+Git ignores `data/dictionary.json` and `data/ste_source.txt`. Do not commit these
+files. Do not commit a `.skill` package that contains these files.
+
+If there is no dictionary, the checker does all the rule checks. It does not do the
+word checks (unapproved words, incorrect word types, phrasal verbs).
 
 ## Install
 
-Requires `python3` (the macOS default 3.9 is fine).
+You must have `python3`. The macOS default version (3.9) is satisfactory.
 
 ```bash
 git clone git@github.com:ben-nscale/ste100.git
 cd ste100
 
-# Claude Code: copy into ~/.claude/skills and build the dictionary from your copy
+# Claude Code: copy the skill into ~/.claude/skills and make the dictionary from your copy
 ./install.sh --source ~/Downloads/ASD-STE100-Issue-9.pdf
 
-# Claude app: also build dist/ste100-review.skill, then upload it in the app
+# Claude app: also make dist/ste100-review.skill, then upload it in the app
 ./install.sh --package
 ```
 
-| Command | What it does |
+| Command | Result |
 |---|---|
-| `./install.sh --source FILE` | Build the dictionary from your PDF or `.txt` export, then install. |
-| `./install.sh` | Install or update. Keeps the dictionary and an edited `terms.txt` from your existing install. |
-| `./install.sh --link` | Symlink `~/.claude/skills/ste100-review` to the repo, so edits are live. The dictionary is built into the repo folder (git-ignored). |
-| `./install.sh --package [DIR]` | Also build `ste100-review.skill` (default `dist/`) for the Claude app. |
-| `./install.sh --package --no-install` | Only build the `.skill` file. |
-| `./install.sh --dest DIR` | Install into another skills folder. |
-| `./install.sh --uninstall` | Remove the installed skill. |
+| `./install.sh --source FILE` | Makes the dictionary from your PDF or `.txt` export. Then installs the skill. |
+| `./install.sh` | Installs or updates the skill. Keeps the dictionary and your changes to `terms.txt` from the installed skill. |
+| `./install.sh --link` | Makes a symlink from `~/.claude/skills/ste100-review` to the repo. Changes in the repo apply immediately. The dictionary goes into the repo folder (Git ignores it). |
+| `./install.sh --package [DIR]` | Also makes `ste100-review.skill` for the Claude app. The default folder is `dist/`. |
+| `./install.sh --package --no-install` | Makes only the `.skill` file. |
+| `./install.sh --dest DIR` | Installs the skill into a different skills folder. |
+| `./install.sh --uninstall` | Removes the installed skill. |
 
-Reading the PDF needs `pdftotext` (`brew install poppler`) or `pip install pypdf`.
-If the PDF gives no usable text, export it to `.txt` and pass that instead; the
-parser was validated against a text export of Issue 9 (873 of 875 approved entries,
-and an exact match with the standard's own list of approved verbs).
+To read the PDF, the installer must have `pdftotext` (`brew install poppler`) or
+`pypdf` (`pip install pypdf`).
+
+If the PDF does not give satisfactory text, export the PDF to `.txt`. Then use the
+`.txt` file with `--source`. We tested the parser with a text export of Issue 9:
+
+- The parser found 873 of the 875 approved entries.
+- The list of approved verbs from the parser is the same as the list in the standard.
 
 ## Use
 
-In Claude, ask for an STE review, for example:
+In Claude, tell Claude to do an STE check. Examples:
 
 > Check `~/Documents/coolant-filter-procedure.docx` against STE and give me a rewrite.
 
 > Is "ensure" an approved STE word?
 
-You can also run the tools directly:
+You can also operate the tools from a terminal:
 
 ```bash
 cd ~/.claude/skills/ste100-review
-python3 scripts/ste_check.py -i procedure.docx            # readable report
-python3 scripts/ste_check.py -i procedure.docx -f json    # machine-readable
+python3 scripts/ste_check.py -i procedure.docx            # report for persons
+python3 scripts/ste_check.py -i procedure.docx -f json    # report for other tools
 python3 scripts/ste_lookup.py utilize perform check       # dictionary lookups
-python3 scripts/ste_lookup.py --examples suitable         # with STE / non-STE examples
+python3 scripts/ste_lookup.py --examples suitable         # with STE and non-STE examples
 ```
 
-The checker's findings are candidates, not verdicts: Claude confirms each one, drops
-false positives (e.g. technical nouns) and adds what a script cannot judge (meaning,
-ambiguity, approved-meaning misuse).
+The checker shows possible problems. Claude examines each possible problem:
+
+- Claude removes incorrect results (for example, technical nouns).
+- Claude adds problems that a script cannot find (meaning, text that is not clear, an
+  approved word with a meaning that is not approved).
 
 ## Glossary
 
-Add your technical nouns and verbs (part names, tools, units, process verbs) to
-`skills/ste100-review/data/terms.txt`, one per line. Listed words are accepted by the
-checker. Commit the file to share it with your team; `./install.sh` keeps a locally
-edited copy on update.
+Add your technical nouns and technical verbs to
+`skills/ste100-review/data/terms.txt`. Examples are part names, tools, and units. Write one word on each line. The checker accepts the words in this file.
+
+To share the file with your team, commit it. When you update the skill, `./install.sh`
+keeps the changes that you made to your local copy.
 
 ## Tests
 
@@ -101,5 +113,5 @@ edited copy on update.
 tests/run_tests.sh
 ```
 
-Dictionary tests run only when `skills/ste100-review/data/dictionary.json` exists
-(for example after `./install.sh --link --source FILE`).
+The dictionary tests operate only if `skills/ste100-review/data/dictionary.json` is
+available. For example, the file is available after `./install.sh --link --source FILE`.
