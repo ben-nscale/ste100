@@ -41,6 +41,14 @@ expect "parentheses and quotes count as one word" "$n" = "(6 w)"
 
 # word-list fallback: word checks must work with no dictionary.json (no PDF).
 # Point --dictionary at a missing file in a copy of data/ that has only the word list.
+# sentence splitter: a sentence can start with a backtick (markdown code span)
+n=$(echo 'The spec MUST hold `a`, `b` and `c`. `a` is the service project.' | $CHECK -i - --format json \
+    | python3 -c "import json,sys; d=json.load(sys.stdin); print(len(d['blocks'][0]['sentences']))")
+expect "sentence splits after a period before a backtick" "$n" = "2"
+# word count: a code span is one word (identifier, Rule 8.7)
+n=$(echo 'Set the field `cr[1.2.3]` to `true`.' | $CHECK -i - | grep -o '([0-9]* w)' | head -1)
+expect "a code span counts as one word" "$n" = "(6 w)"
+
 if [ -f "$DATA/wordlist.json" ]; then
   WL="$(mktemp -d)"
   trap 'rm -rf "$WL"' EXIT

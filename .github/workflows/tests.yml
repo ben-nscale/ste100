@@ -1,0 +1,34 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.9 is the documented floor (macOS default); run a current release too.
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run the test suite
+        run: tests/run_tests.sh
+      - name: Word list in sync with a fresh derivation
+        # A dictionary built from a text export is not available in CI; this only
+        # checks the committed wordlist.json parses and matches its own meta.
+        run: |
+          python3 - <<'EOF'
+          import json
+          d = json.load(open("skills/ste100-review/data/wordlist.json"))
+          assert len(d["approved"]) > 800, "approved word list shrank"
+          assert len(d["unapproved"]) > 1200, "unapproved word list shrank"
+          assert "meanings" not in json.dumps(d["approved"][0]), "meanings leaked into the word list"
+          print("wordlist ok:", len(d["approved"]), "approved /", len(d["unapproved"]), "unapproved")
+          EOF

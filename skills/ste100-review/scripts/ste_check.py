@@ -360,7 +360,8 @@ def split_sentences(text: str) -> list[str]:
     for ab in ABBREV:
         protected = re.sub(rf"\b({re.escape(ab)})\.", lambda m: m.group(1) + "\u2024", protected, flags=re.I)
     protected = re.sub(r"(\d)\.(\d)", "\\1\u2024\\2", protected)
-    parts = re.split(r"(?<=[.!?])\s+(?=[\"'(\[]?[A-Z0-9])", protected.strip())
+    # A new sentence can also open with a backtick (a code span in markdown text).
+    parts = re.split(r"(?<=[.!?])\s+(?=[\"'(\[`]?[A-Z0-9`])", protected.strip())
     return [p.replace("\u2024", ".").strip() for p in parts if p.strip()]
 
 
@@ -378,6 +379,7 @@ def count_words(sentence: str) -> int:
     word = 1, a number with its unit = 1, an identifier or abbreviation = 1."""
     sentence = re.sub(r"\([^()]*\)", " PAREN ", sentence)
     sentence = re.sub(r"[\"“][^\"”]+[\"”]", " QUOTED ", sentence)
+    sentence = re.sub(r"`[^`]+`", " CODE ", sentence)  # a code span = 1 word (identifier)
     toks = words(sentence)
     n, i = 0, 0
     while i < len(toks):
@@ -526,7 +528,8 @@ def check_sentence(b: Block, n: int, s: str, d: Dictionary, terms: set[str],
         for phrase, alts in d.phrases:
             if phrase.search(s):
                 add("Medium", "Rule 9.3 (phrasal verbs) / 1.1", f"'{phrase.search(s).group(0)}' is not approved.",
-                    phrase.search(s).group(0), "Alternatives: " + (", ".join(alts) or "see dictionary"))
+                    phrase.search(s).group(0),
+                    "Alternatives: " + (", ".join(alts) or "none listed — change the sentence construction (Rule 9.1)"))
         # Rule 1.2 / 1.7: the command verb must be an approved (or technical) verb
         body0 = LABEL_RE.sub("", s)
         mm = re.match(r"^(?:(?:if|when|before|after|while)\b[^,]*,\s*)?(\w[\w\-]*)", body0, re.I)
@@ -646,7 +649,8 @@ def check_dictionary(blocks: list[Block], d: Dictionary, terms: set[str], out: l
                     if guess and guess in un["pos"] and guess not in apos:
                         out.append(Finding(b.id, n, "Medium", "Rule 1.2 (part of speech)",
                                            f"'{w}' looks like a {guess} here; it is approved only as {', '.join(apos)}.",
-                                           w, "Alternatives: " + (", ".join(un["alternatives"]) or "see dictionary")))
+                                           w, "Alternatives: " + (", ".join(un["alternatives"])
+                                           or "none listed — change the sentence construction (Rule 9.1)")))
                     continue
                 un = d.lookup_unapproved(w)
                 if un and set(un["pos"]) <= {"v"} and guess != "v":
@@ -656,7 +660,8 @@ def check_dictionary(blocks: list[Block], d: Dictionary, terms: set[str], out: l
                         unknown[lw + " (verb use not approved)"] = unknown.get(lw + " (verb use not approved)", 0) + 1
                     continue
                 if un:
-                    alts = ", ".join(un["alternatives"]) or "see dictionary"
+                    alts = ", ".join(un["alternatives"]) or \
+                        "none listed — change the sentence construction (Rule 9.1), or see the standard's entry"
                     out.append(Finding(b.id, n, "Medium", "Rule 1.1 (unapproved word)",
                                        f"'{w}' is not approved.", w, f"Alternatives: {alts}"))
                 elif not d.lookup_approved(w):

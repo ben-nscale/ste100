@@ -134,7 +134,8 @@ that loss, and do not quietly keep the unapproved word. Decide which case it is:
    - It fits one of the standard's technical-noun categories (Rule 1.5) or
      technical-verb categories (Rule 1.12). Grep `data/ste_source.txt` for
      "Rule 1.5 You can use" and "Rule 1.12 You can use" (second match each) to read
-     them; give the category number.
+     them; give the category number. Without the source copy, use the category
+     summaries in `references/rules.md` (Rules 1.5 and 1.12 notes).
    - No approved word, and no change of sentence construction (Rule 9.1), keeps the
      meaning. Try both with `ste_lookup.py --examples` before you propose it.
    - It is not slang, a regional word or jargon (Rule 1.10), and the same item does not
