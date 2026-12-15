@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Smoke tests for the checker. Run from anywhere: tests/run_tests.sh
-# Works with or without data/dictionary.json (word checks only run with it).
+# Word checks run from the committed word list (data/wordlist.json); the tests
+# marked "dictionary:" additionally need data/dictionary.json (built with
+# install.sh --source <your copy of the standard>).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 CHECK="python3 $ROOT/skills/ste100-review/scripts/ste_check.py"
+LOOKUP="python3 $ROOT/skills/ste100-review/scripts/ste_lookup.py"
 S="$ROOT/tests/samples"
+DATA="$ROOT/skills/ste100-review/data"
 fail=0
 
 count() { # file severity
@@ -34,6 +38,32 @@ n=$(echo 'Set the switch (item 4, on the left panel) to "OFF POSITION".' | $CHEC
     | python3 -c "import json,sys,re; d=json.load(sys.stdin); print(d['blocks'][0]['sentences'][0])" >/dev/null; \
     echo 'Set the switch (item 4, on the left panel) to "OFF POSITION".' | $CHECK -i - | grep -o '([0-9]* w)' | head -1)
 expect "parentheses and quotes count as one word" "$n" = "(6 w)"
+
+# word-list fallback: word checks must work with no dictionary.json (no PDF).
+# Point --dictionary at a missing file in a copy of data/ that has only the word list.
+if [ -f "$DATA/wordlist.json" ]; then
+  WL="$(mktemp -d)"
+  trap 'rm -rf "$WL"' EXIT
+  cp "$DATA/wordlist.json" "$WL/"
+  out="$(echo 'Utilize the tool prior to the check.' | $CHECK -i - --dictionary "$WL/dictionary.json" --format json)"
+  if echo "$out" | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if d['dictionary_loaded'] and d['dictionary_source']=='wordlist' else 1)"; then
+    echo "ok   - word list: loaded as fallback when dictionary.json is absent"
+  else echo "FAIL - word list: not used as fallback"; echo "$out" | head -5; fail=1; fi
+  if echo "$out" | grep -qi "'utilize' is not approved"; then
+    echo "ok   - word list: unapproved words reported"
+  else echo "FAIL - word list: 'utilize' not reported"; echo "$out" | grep -o '"issue": "[^"]*"' | head -5; fail=1; fi
+  if echo "$out" | grep -q "Alternatives: USE (v)"; then
+    echo "ok   - word list: alternatives reported"
+  else echo "FAIL - word list: no alternative for 'utilize'"; fail=1; fi
+  if $LOOKUP --help >/dev/null 2>&1 && [ ! -f "$DATA/dictionary.json" ]; then
+    # no user dictionary here: ste_lookup must answer from the word list
+    if $LOOKUP utilize | grep -q "USE (v)" && $LOOKUP check | grep -q "APPROVED CHECK"; then
+      echo "ok   - word list: ste_lookup answers from the built-in list"
+    else echo "FAIL - word list: ste_lookup does not use the word list"; fail=1; fi
+  fi
+else
+  echo "FAIL - data/wordlist.json is missing from the skill"; fail=1
+fi
 
 if [ -f "$ROOT/skills/ste100-review/data/dictionary.json" ]; then
   # glossary: words in a "# category: reason" comment after a term are not terms

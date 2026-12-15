@@ -251,9 +251,24 @@ def split_plain(raw: str) -> list[tuple[str, str]]:
 
 
 # --------------------------------------------------------------------------- dictionary
+def load_dictionary(path: Path) -> "Dictionary":
+    """Load dictionary.json (user-built, full) or wordlist.json (committed, words
+    and alternatives only) — the fallback that keeps word checks working on an
+    install with no PDF."""
+    if path.exists():
+        return Dictionary(path)
+    fallback = path.parent / "wordlist.json"
+    if fallback.exists():
+        d = Dictionary(fallback)
+        d.source = "wordlist"
+        return d
+    return Dictionary(path)  # missing: reports "not loaded"
+
+
 class Dictionary:
     def __init__(self, path: Path | None):
         self.loaded = False
+        self.source = "dictionary"  # "dictionary" (user-built) or "wordlist" (committed fallback)
         self.approved: dict[str, dict] = {}   # form -> {"lemma", "pos": [...]}
         self.unapproved: dict[str, dict] = {}  # form -> {"lemma", "alternatives": [...], "pos": [...]}
         self.phrases: list = []
@@ -715,7 +730,9 @@ def to_markdown(blocks, findings, unknown, d: Dictionary, terms_used: bool) -> s
     counts = {k: sum(f.severity == k for f in findings) for k in sev_order}
     lines = ["# STE check (candidate findings — confirm each one)", "",
              f"Blocks: {len(blocks)} | Findings: High {counts['High']}, Medium {counts['Medium']}, Low {counts['Low']}",
-             f"Dictionary: {'loaded' if d.loaded else 'NOT loaded — word checks skipped'}"
+             "Dictionary: " + ("loaded" if d.loaded else "NOT loaded — word checks skipped")
+             + (" (built-in word list: words and alternatives, no meanings)"
+                if d.loaded and d.source == "wordlist" else "")
              + (" | Project terms: loaded" if terms_used else ""), ""]
     for b in blocks:
         if b.type == "heading":
@@ -747,7 +764,7 @@ def main(argv=None) -> int:
     ap.add_argument("--max-para", type=int, default=6)
     a = ap.parse_args(argv)
 
-    d = Dictionary(Path(a.dictionary))
+    d = load_dictionary(Path(a.dictionary))
     terms: set[str] = set()
     tp = Path(a.terms)
     if tp.exists():
@@ -763,7 +780,7 @@ def main(argv=None) -> int:
     unknown = check_dictionary(blocks, d, terms, findings)
 
     if a.format == "json":
-        json.dump({"dictionary_loaded": d.loaded, "limits": limits,
+        json.dump({"dictionary_loaded": d.loaded, "dictionary_source": d.source, "limits": limits,
                    "blocks": [asdict(b) for b in blocks],
                    "findings": [asdict(f) for f in findings],
                    "words_not_in_dictionary": unknown}, sys.stdout, indent=2, ensure_ascii=False)

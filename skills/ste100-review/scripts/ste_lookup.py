@@ -17,6 +17,7 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 DICT = SKILL_DIR / "data" / "dictionary.json"
+WORDLIST = SKILL_DIR / "data" / "wordlist.json"
 
 
 def source_entry(word: str, max_lines: int = 18) -> list[str]:
@@ -51,9 +52,16 @@ def main(argv=None) -> int:
     ap.add_argument("words", nargs="+")
     ap.add_argument("--examples", action="store_true", help="Show the entry text from the source copy")
     a = ap.parse_args(argv)
-    if not DICT.exists():
-        sys.exit("data/dictionary.json not found. Run build_dictionary.py with your ASD-STE100 copy first.")
-    d = json.loads(DICT.read_text(encoding="utf-8"))
+    from_wordlist = False
+    if DICT.exists():
+        d = json.loads(DICT.read_text(encoding="utf-8"))
+    elif WORDLIST.exists():
+        d = json.loads(WORDLIST.read_text(encoding="utf-8"))
+        from_wordlist = True
+        print("(built-in word list: words, parts of speech and alternatives only — no meanings; "
+              "build the dictionary with install.sh --source <your ASD-STE100 copy> for those)")
+    else:
+        sys.exit("neither data/dictionary.json nor data/wordlist.json found.")
     for w in a.words:
         lw = w.lower()
         hits_a = [e for e in d["approved"] if e["word"].lower() == lw
@@ -84,6 +92,9 @@ def main(argv=None) -> int:
             if e.get("note"):
                 print(f"    note: {e['note']}")
         if a.examples:
+            if from_wordlist:
+                print("  (--examples needs the source copy: install.sh --source <your ASD-STE100 copy>)")
+                continue
             for block in source_entry(w.upper() if hits_a else w) + (source_entry(w) if hits_a and hits_u else []):
                 print("  --- source entry ---")
                 print("  " + block.replace("\n", "\n  "))

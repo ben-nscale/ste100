@@ -50,6 +50,7 @@ while [ $# -gt 0 ]; do
 done
 
 command -v python3 >/dev/null 2>&1 || die "python3 is required"
+PYTHON="$(command -v python3)"
 [ -f "$SRC_SKILL/SKILL.md" ] || die "skill not found at $SRC_SKILL"
 TARGET="$DEST_DIR/$NAME"
 
@@ -142,16 +143,24 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(p, os.path.relpath(p, stage))
 PY
   info "Packaged $OUT"
-  echo "    Upload it in the Claude app to add the skill (it includes your dictionary"
-  echo "    if one was available; keep the file to yourself — ASD copyright)."
+  echo "    Upload it in the Claude app to add the skill (it always includes the"
+  echo "    committed word list; it includes your dictionary too if one was built;"
+  echo "    keep a package with your dictionary to yourself — ASD copyright)."
 fi
 
 # --- 5. Report --------------------------------------------------------------------------
 CHECK_DIR="$STAGE/$NAME"
 [ "$INSTALL" = 1 ] && CHECK_DIR="$TARGET"
 if [ -f "$CHECK_DIR/data/dictionary.json" ]; then
-  info "Dictionary: present"
+  info "Word checks: your dictionary (Issue 9, with meanings)"
+elif [ -f "$CHECK_DIR/data/wordlist.json" ]; then
+  info "Word checks: built-in word list (Issue 9, $("$PYTHON" - "$CHECK_DIR/data/wordlist.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(f"{len(d['approved'])} approved / {len(d['unapproved'])} unapproved words, no meanings)")
+PY
+) — build the full dictionary any time with --source"
 else
-  echo "warning: no dictionary yet — word checks are off. Re-run with" >&2
+  echo "warning: no word data — word checks are off. Re-run with" >&2
   echo "         --source /path/to/ASD-STE100-Issue-9.pdf (free from asd-europe.org)" >&2
 fi

@@ -22,24 +22,36 @@ skills/ste100-review/        the skill (what gets installed)
                              unapproved words, phrasal verbs, notes/warnings, GR checks)
   scripts/ste_lookup.py      dictionary lookup: approved meaning, or alternatives
   scripts/build_dictionary.py  makes the dictionary from your copy of the standard
+  scripts/derive_wordlist.py refreshes data/wordlist.json from a built dictionary
+  data/wordlist.json         the committed word list (see below)
   data/terms.txt             your project glossary of technical nouns and verbs (tracked)
 install.sh                   install / update / link / package / uninstall
 tests/                       smoke tests and sample documents
 ```
 
-## The STE dictionary is not in this repo
+## Word data
 
-ASD-STE100 and its dictionary are ASD copyright.
+The skill knows the words of the standard out of the box. `data/wordlist.json` is
+committed with every dictionary word of Issue 9: approved words with their part of
+speech and forms, and unapproved words with the approved alternatives (as word
+references, for example `USE (v)`). It has no meanings, definitions or examples —
+those parts are ASD copyright, so the file carries facts only. With the word list,
+the checker does all the rule checks and the word checks on a plain install.
 
-You can download the standard free of charge from
+The full dictionary (`data/dictionary.json`, Git ignores it) adds the approved
+meanings, the "for other meanings use" words, and the entry text that
+`ste_lookup.py --examples` shows. You make it from your own copy of the standard:
+
+ASD-STE100 is ASD copyright. You can download the standard free of charge from
 [asd-europe.org](https://asd-europe.org/standards-specifications/simplified-technical-english).
 Each user makes the dictionary on their computer from their copy of the standard.
 
 Git ignores `data/dictionary.json` and `data/ste_source.txt`. Do not commit these
 files. Do not commit a `.skill` package that contains these files.
 
-If there is no dictionary, the checker does all the rule checks. It does not do the
-word checks (unapproved words, incorrect word types, phrasal verbs).
+If there is no dictionary, the checker does all the rule checks and the word
+checks from the committed word list. `ste_lookup.py --examples` and the approved
+meanings need the dictionary.
 
 ## Install
 
@@ -49,7 +61,10 @@ You must have `python3`. The macOS default version (3.9) is satisfactory.
 git clone git@github.com:ben-nscale/ste100.git
 cd ste100
 
-# Claude Code: copy the skill into ~/.claude/skills and make the dictionary from your copy
+# Claude Code: install the skill. Word checks work from the committed word list.
+./install.sh
+
+# With your copy of the standard, the dictionary adds meanings and examples:
 ./install.sh --source ~/Downloads/ASD-STE100-Issue-9.pdf
 
 # Claude app: also make dist/ste100-review.skill, then upload it in the app
@@ -133,5 +148,7 @@ keeps the changes that you made to your local copy.
 tests/run_tests.sh
 ```
 
-The dictionary tests operate only if `skills/ste100-review/data/dictionary.json` is
-available. For example, the file is available after `./install.sh --link --source FILE`.
+The dictionary tests (meanings, examples, glossary interaction with the full
+dictionary) operate only if `skills/ste100-review/data/dictionary.json` is
+available. The word-list tests always operate. For example, the dictionary is
+available after `./install.sh --link --source FILE`.

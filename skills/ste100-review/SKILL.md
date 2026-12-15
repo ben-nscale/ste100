@@ -25,11 +25,15 @@ give false positives, and the reader should only see findings you have checked.
 - `scripts/ste_lookup.py WORD…` — dictionary lookup: approved meaning and forms, or
   alternatives for an unapproved word. `--examples` prints the full dictionary entry
   (with STE and non-STE examples) from the user's copy. Use it while rewriting.
+  Without the user's copy it answers from the committed word list (no meanings).
 - `references/rules.md` — the 53 writing rules and 8 general recommendations,
   summarised with their official numbers. Read it before your first review in a
   session.
 - `data/dictionary.json` — approved (~870) and unapproved (~1,300) entries, built
-  from the user's copy of the standard.
+  from the user's copy of the standard. Has the approved meanings.
+- `data/wordlist.json` — the committed word list: the same words, parts of speech,
+  forms and alternatives, but no meanings (ASD copyright). When `dictionary.json`
+  is absent, the tools use this list, so word checks still work.
 - `data/ste_source.txt` — the user's copy of the standard as text. Search it (grep)
   when you need the exact wording of a rule or a dictionary entry.
 - `data/terms.txt` — the user's project glossary: one technical noun or technical
@@ -37,11 +41,14 @@ give false positives, and the reader should only see findings you have checked.
   are accepted and not flagged. Add to it only through step 5 below.
 - `scripts/build_dictionary.py` — builds `dictionary.json` (and `ste_source.txt` with
   `--save-text`) from the user's copy of the standard (PDF or text).
+- `scripts/derive_wordlist.py` — derives the committed `wordlist.json` from a built
+  `dictionary.json` (maintainer tool; the committed file is what installs use).
 
-If `data/dictionary.json` is missing, the checker still runs every other check and
-says the word checks were skipped. Tell the user once, and give them the fix: from
-their clone of the skill's repo, `./install.sh --source /path/to/ASD-STE100.pdf`, or
-directly `python3 scripts/build_dictionary.py /path/to/ASD-STE100.pdf --save-text
+If `data/dictionary.json` is missing, the checker and `ste_lookup.py` use
+`data/wordlist.json`: word checks run, but the approved meanings are not available
+and `ste_lookup.py --examples` says so. To get them, the user runs, from their clone
+of the skill's repo, `./install.sh --source /path/to/ASD-STE100.pdf`, or directly
+`python3 scripts/build_dictionary.py /path/to/ASD-STE100.pdf --save-text
 data/ste_source.txt` in this skill's folder. The PDF is a free download from
 https://asd-europe.org/standards-specifications/simplified-technical-english.
 
@@ -209,5 +216,6 @@ only "wait 5 minutes"?
 
 ASD-STE100 and its dictionary are copyright ASD. `data/ste_source.txt` and
 `data/dictionary.json` come from the user's own copy and are for their use only; do
-not quote large parts of them back or publish them. Quote single entries or rules
-when a finding needs them.
+not quote large parts of them back or publish them. `data/wordlist.json` carries
+words, parts of speech, forms and alternative word references only — no meanings or
+examples. Quote single entries or rules when a finding needs them.
